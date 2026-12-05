@@ -1,0 +1,17 @@
+{
+  "name": "test-service1-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sample PostgreSQL-backed API service",
+  "main": "server.js",
+  "scripts": {
+    "build": "node --check server.js && node --check validation.js",
+    "dev": "node --watch server.js",
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "pg": "^8.16.3"
+  }
+}
