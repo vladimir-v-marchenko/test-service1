@@ -42,7 +42,7 @@ api-test:
 	$(COMPOSE) run --rm --no-deps \
 		-v "$(CURDIR)/reports:/reports" \
 		-e TEST_REPORT_PATH=/reports/api-test-report.html \
-		api npm test
+		api sh -c 'npm run build && npm test'
 
 api-dev:
 	cd api && npm run dev
