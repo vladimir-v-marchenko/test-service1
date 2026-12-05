@@ -28,3 +28,7 @@ make api-build
 make api-test
 make api-dev
 ```
+
+`make api-test` writes a formatted HTML test report to
+[`reports/api-test-report.html`](reports/api-test-report.html), even when a test
+fails. The command still returns a non-zero status when tests fail.

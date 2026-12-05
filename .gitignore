@@ -1,0 +1,15 @@
+# Node dependencies and logs
+node_modules/
+npm-debug.log*
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Generated test reports and coverage
+/reports/
+coverage/
+
+# macOS
+.DS_Store

@@ -5,10 +5,10 @@
   "description": "Sample PostgreSQL-backed API service",
   "main": "server.js",
   "scripts": {
-    "build": "node --check server.js && node --check validation.js",
+    "build": "node --check server.js && node --check validation.js && node --check scripts/generate-test-report.js",
     "dev": "node --watch server.js",
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node scripts/generate-test-report.js"
   },
   "dependencies": {
     "express": "^5.1.0",

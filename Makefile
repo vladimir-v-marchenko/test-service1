@@ -38,7 +38,11 @@ api-build:
 
 api-test:
 	$(COMPOSE) build api
-	$(COMPOSE) run --rm --no-deps api npm test
+	mkdir -p reports
+	$(COMPOSE) run --rm --no-deps \
+		-v "$(CURDIR)/reports:/reports" \
+		-e TEST_REPORT_PATH=/reports/api-test-report.html \
+		api npm test
 
 api-dev:
 	cd api && npm run dev
