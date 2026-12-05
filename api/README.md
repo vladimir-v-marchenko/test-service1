@@ -19,7 +19,11 @@ npm test
 DATABASE_URL=postgres://app:change-me@localhost:5432/app npm start
 ```
 
-The service creates the `items` table on startup if it does not exist. The
-Docker image exposes port `8000`.
+The initial database schema is in `../database/init/001_schema.sql` and is
+applied automatically when PostgreSQL initializes a new data volume. The API
+checks for the expected table at startup. PostgreSQL only runs initialization
+scripts for a new volume; for an existing volume or local database, apply the
+schema with `psql "$DATABASE_URL" -f ../database/init/001_schema.sql` if needed.
+The Docker image exposes port `8000`.
 
 Use `npm run dev` to restart the service automatically when source files change.

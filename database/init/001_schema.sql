@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS items (
+    id BIGSERIAL PRIMARY KEY,
+    name VARCHAR(200) NOT NULL CHECK (length(btrim(name)) > 0),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);

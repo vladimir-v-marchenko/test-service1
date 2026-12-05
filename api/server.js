@@ -68,11 +68,9 @@ app.use((error, req, res, next) => {
 
 async function start() {
   await pool.query(`
-    CREATE TABLE IF NOT EXISTS items (
-      id BIGSERIAL PRIMARY KEY,
-      name TEXT NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    )
+    SELECT id, name, created_at
+    FROM items
+    LIMIT 0
   `);
 
   const server = app.listen(port, '0.0.0.0', () => {

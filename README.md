@@ -5,24 +5,26 @@
 Build all container images:
 
 ```sh
-docker compose -f compose.yml build
+make build
 ```
 
 Start the web page, API, and PostgreSQL database:
 
 ```sh
-docker compose -f compose.yml up --build
+make up
 ```
 
 The web page is available at [http://localhost:3000](http://localhost:3000),
 and the API at [http://localhost:8000](http://localhost:8000). Stop the
-services with `docker compose -f compose.yml down`.
+services with `make down`.
 
-For API-only development and checks, run these from the `api` directory:
+Run `make help` to list all available targets.
+
+For API-only development and checks, run these from the project root:
 
 ```sh
-npm ci
-npm run build
-npm test
-npm run dev
+make api-install
+make api-build
+make api-test
+make api-dev
 ```
