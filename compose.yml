@@ -1,5 +1,6 @@
 services:
   web:
+    image: ${WEB_IMAGE:-test-service1-web:local}
     build: ./web
     ports:
       - "3000:80"
@@ -8,11 +9,12 @@ services:
         condition: service_healthy
 
   api:
+    image: ${API_IMAGE:-test-service1-api:local}
     build: ./api
     ports:
       - "8000:8000"
     environment:
-      DATABASE_URL: postgres://app:change-me@db:5432/app
+      DATABASE_URL: postgres://app:${POSTGRES_PASSWORD:-change-me}@db:5432/app
     depends_on:
       db:
         condition: service_healthy
@@ -30,7 +32,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: app
-      POSTGRES_PASSWORD: change-me
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
       POSTGRES_DB: app
     volumes:
       - db-data:/var/lib/postgresql/data

@@ -1,0 +1,98 @@
+pipeline {
+    agent any
+
+    parameters {
+        string(
+            name: 'RELEASE_VERSION',
+            defaultValue: '',
+            description: 'Existing release tag to deploy, for example v1.2.3.'
+        )
+        string(
+            name: 'GITHUB_REPOSITORY',
+            defaultValue: '',
+            description: 'GitHub repository in owner/name format.'
+        )
+        string(
+            name: 'DEPLOY_HOST',
+            defaultValue: '',
+            description: 'SSH destination in user@host format.'
+        )
+        string(
+            name: 'DEPLOY_PATH',
+            defaultValue: '/opt/test-service1',
+            description: 'Absolute deployment directory on the remote host.'
+        )
+    }
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+    }
+
+    stages {
+        stage('Validate deployment parameters') {
+            steps {
+                script {
+                    if (!(params.RELEASE_VERSION ==~ /v\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?/)) {
+                        error('RELEASE_VERSION must be a v-prefixed semantic version, such as v1.2.3.')
+                    }
+                    if (!(params.GITHUB_REPOSITORY ==~ /[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+/)) {
+                        error('GITHUB_REPOSITORY must use owner/name format.')
+                    }
+                    if (!(params.DEPLOY_HOST ==~ /[A-Za-z0-9._-]+@[A-Za-z0-9.-]+/)) {
+                        error('DEPLOY_HOST must use user@host format.')
+                    }
+                    if (!(params.DEPLOY_PATH ==~ /\/[A-Za-z0-9._\/-]+/) ||
+                        params.DEPLOY_PATH.tokenize('/').contains('..')) {
+                        error('DEPLOY_PATH must be an absolute path without parent-directory segments.')
+                    }
+                }
+            }
+        }
+
+        stage('Deploy release') {
+            steps {
+                script {
+                    def imageBase = "ghcr.io/${params.GITHUB_REPOSITORY.toLowerCase()}"
+                    withEnv([
+                        "RELEASE_VERSION=${params.RELEASE_VERSION}",
+                        "DEPLOY_HOST=${params.DEPLOY_HOST}",
+                        "DEPLOY_PATH=${params.DEPLOY_PATH}",
+                        "API_IMAGE=${imageBase}-api:${params.RELEASE_VERSION}",
+                        "WEB_IMAGE=${imageBase}-web:${params.RELEASE_VERSION}"
+                    ]) {
+                        sshagent(credentials: ['compose-deploy-ssh-key']) {
+                            sh '''
+                                set -eu
+                                ssh_opts="-o BatchMode=yes"
+
+                                ssh $ssh_opts "$DEPLOY_HOST" \\
+                                    "docker compose version >/dev/null && \\
+                                     test -s '$DEPLOY_PATH/.env' && \\
+                                     grep -Eq '^POSTGRES_PASSWORD=[A-Za-z0-9_-]{32,}$' '$DEPLOY_PATH/.env' && \\
+                                     ! grep -qx 'POSTGRES_PASSWORD=change-me' '$DEPLOY_PATH/.env'"
+
+                                ssh $ssh_opts "$DEPLOY_HOST" \\
+                                    "mkdir -p '$DEPLOY_PATH/database/init'"
+                                scp -o BatchMode=yes compose.yml \\
+                                    "$DEPLOY_HOST:$DEPLOY_PATH/compose.yml"
+                                scp -o BatchMode=yes database/init/001_schema.sql \\
+                                    "$DEPLOY_HOST:$DEPLOY_PATH/database/init/001_schema.sql"
+
+                                ssh $ssh_opts "$DEPLOY_HOST" \\
+                                    "cd '$DEPLOY_PATH' && \\
+                                     API_IMAGE='$API_IMAGE' WEB_IMAGE='$WEB_IMAGE' \\
+                                     docker compose -f compose.yml pull"
+                                ssh $ssh_opts "$DEPLOY_HOST" \\
+                                    "cd '$DEPLOY_PATH' && \\
+                                     API_IMAGE='$API_IMAGE' WEB_IMAGE='$WEB_IMAGE' \\
+                                     docker compose -f compose.yml up \\
+                                     --detach --no-build --remove-orphans --wait --wait-timeout 180"
+                            '''
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

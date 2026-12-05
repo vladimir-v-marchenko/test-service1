@@ -1,0 +1,41 @@
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+    }
+
+    stages {
+        stage('Validate Compose') {
+            steps {
+                sh 'docker compose -f compose.yml config --quiet'
+            }
+        }
+
+        stage('Build and test API') {
+            steps {
+                sh 'make api-test'
+            }
+        }
+
+        stage('Build images') {
+            steps {
+                sh 'make build'
+            }
+        }
+    }
+
+    post {
+        always {
+            archiveArtifacts artifacts: 'reports/api-test-report.html', allowEmptyArchive: true
+            publishHTML(target: [
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'reports',
+                reportFiles: 'api-test-report.html',
+                reportName: 'API Test Report'
+            ])
+        }
+    }
+}
